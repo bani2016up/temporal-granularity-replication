@@ -19,9 +19,15 @@ NumPy's PCG64. This is a locally generated reference sample.
 | 2002 (repeat) | 250,000 | 0.032104 | 0.000060 |
 
 On the primary run, call and put RMSE agree to the displayed precision.
+Dividing either RMSE by the initial option price gives 0.26997. Using the
+paper's rounded approximation of 0.0334 gives a relative error of 3.76%.
 The maximum absolute difference in their errors on identical paths was
 below `8e-16`. For terminal errors `e`, the reported standard error is
 `sample_sd(e²) / (2 × RMSE × sqrt(path_count))` under independent paths.
+
+Run `uv run --locked python -m temporal_granularity` to recreate both arrays
+and their metadata. Use `--seed 2001` or `--seed 2002` for the diagnostic repeats.
+The [handoff instructions](../README.md#run-the-table-1-benchmark) show how to read an archive.
 
 ## Comparison with the published row
 

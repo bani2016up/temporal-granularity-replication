@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from math import sqrt
+from typing import TypedDict
 
 import numpy as np
 from numpy.typing import NDArray
@@ -15,6 +16,11 @@ VOLATILITY = 0.3
 DEFAULT_SEED = 2000
 DEFAULT_PATH_COUNT = 250_000
 DEFAULT_INTERVALS = 10
+
+
+class RmseSummary(TypedDict):
+    rmse: float
+    mc_standard_error: float | None
 
 
 def _reference_batches(
@@ -67,7 +73,7 @@ def reference_errors(
     return call, put
 
 
-def rmse_summary(errors: NDArray[np.float64]) -> dict[str, float | None]:
+def rmse_summary(errors: NDArray[np.float64]) -> RmseSummary:
     """Estimate RMSE and its delta-method standard error for independent paths."""
     if errors.ndim != 1 or errors.size < 2:
         raise ValueError("provide at least two terminal errors in a vector")
