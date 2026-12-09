@@ -22,6 +22,23 @@ standard error when comparing the simulated estimate with this rounded
 reference. On identical paths, call and put terminal errors should agree
 to numerical precision.
 
+## Hedging engine contract
+
+The engine consumes one batch of observed stock-price paths on the paper's
+equally spaced grid from 0 to 1. Its Python entry point is
+`temporal_granularity.hedging.terminal_errors(paths, *, strike, volatility, kind)`.
+
+| Input or output | Meaning |
+| --- | --- |
+| `paths` | Real, finite, positive stock prices. Each row is one path. For `N >= 1` intervals, each row has `N + 1` observations including initial spot and expiry. Supply at least one path. |
+| `strike`, `volatility` | Finite, positive scalars shared by the batch. Volatility is the diffusion coefficient used in the Black–Scholes hedge. Physical drift belongs to the path generator. |
+| `kind` | European `"call"` or `"put"`. The cash account earns zero interest. |
+| Return value | One float64 terminal error per input row, in the same order and price units. A positive value means the portfolio fell short of the payoff. |
+
+For example, `[[1.0, 1.2, 0.9]]` is one path with two intervals. The
+engine sets delta at times 0 and 0.5. At time 1 it settles the payoff.
+Splitting a batch or changing another row must preserve the error on this path.
+
 ## Paper exhibits
 
 | Exhibit | Reproduction target |
