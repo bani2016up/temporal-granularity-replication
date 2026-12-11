@@ -52,6 +52,8 @@ with np.load("outputs/table1-n10-paths250000-seed2000.npz", allow_pickle=False) 
 
 Lev's batches can go directly into the same engine. Pass an array of shape
 `(path_count, intervals + 1)` with one row per path, including initial spot and expiry.
+The [GBM simulation inputs](docs/simulation-inputs.md) document the paper's
+parameter grids and show how to generate a checked 256-path batch.
 
 ```python
 from temporal_granularity.hedging import terminal_errors

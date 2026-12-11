@@ -7,15 +7,16 @@ from typing import TypedDict
 import numpy as np
 from numpy.typing import NDArray
 
+from . import simulation
 from .hedging import terminal_errors
 
-SPOT = 1.0
+SPOT = simulation.SPOT
 STRIKE = 1.0
-DRIFT = 0.1
-VOLATILITY = 0.3
+DRIFT = simulation.DRIFT
+VOLATILITY = simulation.VOLATILITY
 DEFAULT_SEED = 2000
 DEFAULT_PATH_COUNT = 250_000
-DEFAULT_INTERVALS = 10
+DEFAULT_INTERVALS = simulation.HEDGING_INTERVALS[0]
 
 
 class RmseSummary(TypedDict):
@@ -27,20 +28,12 @@ def _reference_batches(
     path_count: int, intervals: int, seed: int, batch_size: int
 ) -> Iterator[NDArray[np.float64]]:
     rng = np.random.Generator(np.random.PCG64(seed))
-    log_drift = (DRIFT - 0.5 * VOLATILITY**2) / intervals
-    log_diffusion = VOLATILITY / sqrt(intervals)
-
     for start in range(0, path_count, batch_size):
-        size = min(batch_size, path_count - start)
-        increments = rng.standard_normal((size, intervals))
-        increments *= log_diffusion
-        increments += log_drift
-        np.cumsum(increments, axis=1, out=increments)
-        prices = np.empty((size, intervals + 1))
-        prices[:, 0] = SPOT
-        np.exp(increments, out=prices[:, 1:])
-        prices[:, 1:] *= SPOT
-        yield prices
+        yield simulation.gbm_paths(
+            path_count=min(batch_size, path_count - start),
+            intervals=intervals,
+            rng=rng,
+        )
 
 
 def reference_errors(
