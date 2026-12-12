@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import json
 from io import BytesIO
 from math import erf, exp, log, sqrt
 
@@ -128,7 +129,12 @@ def test_offline_extension_outputs(tmp_path):
     for name, size in [("estimates", 140), ("holdout", 7), ("sensitivity", 1680)]:
         with (tmp_path / f"{name}.csv").open() as f:
             assert len(list(csv.DictReader(f))) == size
-    for name in ["frequency", "stability"]:
+    with (tmp_path / "year-influence.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert sum(float(r["daily_sse_share"]) for r in rows) == pytest.approx(1)
+    slopes = json.loads((tmp_path / "zero-fee-slopes.json").read_text())
+    assert slopes.keys() == {"gbm_252", "gbm_20", "sp500_20"}
+    for name in ["frequency", "stability", "findings"]:
         assert (tmp_path / f"{name}.png").read_bytes().startswith(b"\x89PNG")
 
 
@@ -141,3 +147,28 @@ def test_crossover_solves_paired_squared_error_difference():
     assert result["mc_se_bp"] == 0
     assert costs.rms(hedge.net(49))[0] > costs.rms(hedge.net(49))[1]
     assert costs.rms(hedge.net(51))[0] < costs.rms(hedge.net(51))[1]
+
+
+def test_slope_recovers_inverse_square_root_scaling():
+    grid = (1, 4, 12, 252)
+    errors = np.array([[1.0], [-3.0]]) / np.sqrt(grid)
+    hedge = costs.Hedges(grid, errors, np.ones_like(errors))
+    assert costs.log_slope(hedge) == pytest.approx(-0.5)
+
+
+def test_influence_groups_by_entry_and_retains_all_other_errors():
+    starts = np.array(
+        ["2019-12-24", "2020-01-21", "2020-02-19", "2021-01-11"], dtype="datetime64[D]"
+    )
+    ends = starts + np.timedelta64(28, "D")
+    errors = np.array([[1.0, 2.0], [20.0, -4.0], [2.0, 1.0], [3.0, -3.0]])
+    hedge = costs.Hedges((10, 20), errors, np.ones_like(errors))
+    first, middle, last = costs.year_influence(starts, ends, hedge)
+    assert [r["contracts"] for r in [first, middle, last]] == [1, 2, 1]
+    assert first["largest_expiry"] == "2020-01-21"
+    assert middle["entry_year"] == "2020"
+    assert middle["daily_sse_share"] == pytest.approx(17 / 30)
+    assert middle["largest_daily_sse_share"] == pytest.approx(16 / 30)
+    assert middle["largest_start"] == "2020-01-21"
+    assert middle["rmse_excluding_n10"] == pytest.approx(sqrt(5))
+    assert middle["rmse_excluding_n20"] == pytest.approx(sqrt(6.5))

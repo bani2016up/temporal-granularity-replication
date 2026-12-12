@@ -200,3 +200,30 @@ def gbm_crossovers(sample, hedges):
             fee_bp=rate,
             mc_se_bp=se,
         )
+
+
+def log_slope(hedges):
+    """Descriptive slope on the tested zero-cost grid, with an intercept."""
+    return float(np.polyfit(np.log(hedges.grid), np.log(rms(hedges.errors)), 1)[0])
+
+
+def year_influence(starts, ends, hedges):
+    """Omit one entry cohort at a time without splicing paths or refitting volatility."""
+    years = starts.astype("datetime64[Y]")
+    daily_squared = hedges.errors[:, -1] ** 2
+    total = daily_squared.sum()
+    for year in np.unique(years):
+        cohort = years == year
+        worst = np.flatnonzero(cohort)[daily_squared[cohort].argmax()]
+        retained = hedges.errors[~cohort]
+        row = dict(
+            entry_year=str(year),
+            contracts=int(cohort.sum()),
+            daily_sse_share=daily_squared[cohort].sum() / total,
+            largest_start=str(starts[worst]),
+            largest_expiry=str(ends[worst]),
+            largest_daily_sse_share=daily_squared[worst] / total,
+        )
+        for n, value in zip(hedges.grid, rms(retained), strict=True):
+            row[f"rmse_excluding_n{n}"] = value
+        yield row

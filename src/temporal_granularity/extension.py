@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from .baseline import write_rows
-from .cost_figures import plot_costs, plot_holdout
+from .cost_figures import plot_costs, plot_findings, plot_holdout
 from .costs import (
     BLOCK,
     FEES_BP,
@@ -19,9 +19,11 @@ from .costs import (
     gbm_crossovers,
     historical,
     holdout,
+    log_slope,
     results,
     rms,
     simulated,
+    year_influence,
 )
 from .simulation import DRIFT, VOLATILITY
 from .sp500 import DATA, DIGEST, MONTH, SOURCE, YEAR, download, verified_prices
@@ -81,17 +83,29 @@ def run(dates, prices, output, *, count, seed):
     )
     summary = []
     crossovers = []
-    for days in (YEAR, MONTH):
-        sample = simulated(days, count, seed)
+    annual = simulated(YEAR, count, seed)
+    monthly = simulated(MONTH, count, seed)
+    for days, sample in [(YEAR, annual), (MONTH, monthly)]:
         summary.extend(results(f"gbm_{days}", sample))
         crossovers.extend(gbm_crossovers(f"gbm_{days}", sample))
     summary.extend(results("sp500_20", observed, block_indices(len(starts), seed)))
+    years = list(year_influence(starts, ends, observed))
+    slopes = dict(
+        gbm_252=log_slope(annual),
+        gbm_20=log_slope(monthly),
+        sp500_20=log_slope(observed),
+    )
     test = list(holdout(starts, ends, observed, seed))
     robustness = list(sensitivity(dates, prices))
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output) as temp:
         dest = Path(temp)
         write_rows(dest / "estimates.csv", summary)
+        write_rows(dest / "year-influence.csv", years)
+        (dest / "zero-fee-slopes.json").write_text(
+            json.dumps(slopes, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        plot_findings(dest, annual, slopes["gbm_252"], years, crossovers)
         # A small smoke run may have no crossing inside the fee range.
         with (dest / "crossovers.json").open("w") as file:
             json.dump(crossovers, file, indent=2, allow_nan=False)

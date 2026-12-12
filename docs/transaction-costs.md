@@ -5,11 +5,36 @@ extends the [frictionless replication](baseline.md). We keep the original
 Black–Scholes delta rule and charge for trading the underlying. We also replace
 simulated prices with historical S&P 500 closes for a synthetic 20-session call.
 
-## Results for the presentation
+## Three findings for the presentation
 
-**Trading less often can reduce total hedging error. The size of that effect
-depends on maturity, the fee and the price path.** For the one-year simulated
-call at 25 basis points (bp) per side, hedging every second session lowers RMSE
+1. **Replication.** The frictionless one-year GBM simulation gives a slope of
+   **−0.498** for log RMSE against log frequency, close to the paper’s −0.5.
+2. **Trading costs.** At 25 bp per side, switching from daily to alternate-day
+   hedging reduces one-year RMSE by **11.3%**. Without fees it increases error.
+3. **Historical paths.** The 12 contracts opened in 2020 account for **63.9%**
+   of the daily hedge’s total squared error without fees. The frequency that
+   performed best before 2023 loses to daily hedging at low costs in 2023–2025.
+
+![One-year GBM scaling and cost crossover, followed by the historical share of squared error by entry year](figures/hedging-findings.png)
+
+### How closely does RMSE follow the paper’s scaling law?
+
+The [paper](https://web.mit.edu/dbertsim/www/papers/Finance/When%20is%20time%20continuous.pdf#page=11)
+predicts RMSE of approximately g/√N at high frequency. We fit an intercept and
+slope by ordinary least squares to log RMSE versus log N, giving each tested
+frequency equal weight. The one-year result uses the extended eight-point grid
+from 1 to 252 intervals. The original four-frequency replication is in the
+[baseline report](baseline.md#figures-and-interpretation).
+
+On the same six-point 20-session grid the simulated slope is −0.465 and
+the historical slope is −0.113. These are descriptive fits over a finite
+range. The historical experiment also changes the price process and uses
+estimated volatility. Its slope alone cannot test the asymptotic GBM result.
+
+### When does trading less often help?
+
+For the one-year simulated call at 25 basis points (bp) per side, hedging
+every second session lowers RMSE
 from 1.794% to 1.591% of initial spot, an 11.3% relative reduction. Without
 fees the same switch raises RMSE from 0.658% to 0.928%. Turnover falls from
 6.34 to 4.86 times initial spot. One bp equals 0.01% of the stock value traded.
@@ -52,6 +77,29 @@ two policies, parameters and fee convention.
 
 Daily hedging wins below the respective crossing. The estimated thresholds
 measure model behavior. They exclude uncertainty about market parameters.
+
+### How much does one year change the result?
+
+This exploratory check uses the primary 60-session lookback and no fees.
+For each entry year, omit its contracts from the RMSE calculation and retain
+the original volatility estimates and dates for all others. This preserves
+the historical paths. The primary estimates still include every contract.
+
+| Intervals over 20 sessions | GBM | S&P 500, all 100 | S&P 500, excluding 12 entries in 2020 |
+| ---: | ---: | ---: | ---: |
+| 1 | 2.593% | 1.453% | 1.093% |
+| 2 | 1.890% | 1.666% | 1.142% |
+| 4 | 1.375% | 1.523% | 0.947% |
+| 5 | 1.240% | 1.245% | 0.979% |
+| 10 | 0.895% | **1.155%** | 0.844% |
+| 20 | **0.644%** | 1.160% | **0.743%** |
+
+Values are RMSE as a percentage of initial spot. The daily hedge on the
+February 28 – March 27, 2020 contract alone contributes 24.0% of the sum
+of squared errors across all 100 contracts. Omitting 2020 changes the
+daily vs alternate-day gap more than omitting any other entry year.
+The full-sample gap is small relative to uncertainty. Treat the reversal
+as sensitivity to sample composition, without attributing it to a specific cause.
 
 ### Does the historical choice survive a time split?
 
@@ -146,6 +194,9 @@ of the initial spot and the fee column is in bp.
 
 | File | Contents |
 | --- | --- |
+| `findings.png` | Three-panel summary for the presentation (seed 2000 shown above) |
+| `zero-fee-slopes.json` | Log-log slopes for the two GBM horizons and the historical sample |
+| `year-influence.csv` | Daily hedge squared-error shares, largest contract per entry year and zero-fee RMSE after each omission |
 | `settings.json` | Input digest, dates, grids and simulation settings |
 | `estimates.csv` | All 140 cases, turnover, costs, signed shortfall, RMSE, uncertainty and paired differences vs daily |
 | `crossovers.json` | Pairwise GBM thresholds in the tested range and Monte Carlo SEs |
