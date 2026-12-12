@@ -28,6 +28,24 @@ def terminal_errors(
     kind: Literal["call", "put"],
 ) -> NDArray[np.float64]:
     """Return payoff minus final hedge value for each row, at zero interest."""
+    errors, _ = hedge_with_turnover(
+        paths, strike=strike, volatility=volatility, kind=kind
+    )
+    return errors
+
+
+def hedge_with_turnover(
+    paths: ArrayLike,
+    *,
+    strike: float,
+    volatility: float,
+    kind: Literal["call", "put"],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Return frictionless errors and gross stock value traded for cash settlement.
+
+    Include the initial trade, absolute changes in shares at rebalance prices,
+    and liquidation at expiry. Volatility is for the entire supplied horizon.
+    """
     prices = np.asarray(paths)
     if prices.ndim != 2 or prices.shape[0] == 0 or prices.shape[1] < 2:
         raise ValueError("paths must contain at least one row and two observations")
@@ -50,6 +68,7 @@ def terminal_errors(
     # is the strike term of the Black–Scholes price.
     cash = -sign * strike * ndtr(sign * (d1 - volatility))
 
+    turnover = np.abs(shares) * prices[:, 0]
     for step in range(1, intervals):
         spot = prices[:, step]
         remaining_volatility = volatility * sqrt((intervals - step) / intervals)
@@ -57,8 +76,10 @@ def terminal_errors(
         d1 += remaining_volatility / 2
         next_shares = sign * ndtr(sign * d1)
         cash += (shares - next_shares) * spot
+        turnover += np.abs(next_shares - shares) * spot
         shares = next_shares
 
     final_spot = prices[:, -1]
     payoff = np.maximum(sign * (final_spot - strike), 0.0)
-    return payoff - (cash + shares * final_spot)
+    turnover += np.abs(shares) * final_spot
+    return payoff - (cash + shares * final_spot), turnover

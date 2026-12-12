@@ -59,6 +59,18 @@ Monte Carlo uncertainty, printed discrepancies and Figure 2b assumptions.
 The command writes three comparison CSVs, both figures and their plotting
 data under `outputs/baseline-paths250000-seed2000-limit100000x400/`.
 
+## Extension — transaction costs and historical S&P 500 paths
+
+```sh
+uv run --locked python -m temporal_granularity.extension --download
+```
+
+The [extension report](docs/transaction-costs.md) compares daily and less
+frequent delta hedges with and without fees. It includes a time split, paired
+uncertainty estimates and the cost at which two simulated schedules tie.
+The first run downloads FRED series SP500 to ignored local storage.
+Later runs reuse the verified file.
+
 ## Analytical benchmarks and figures
 
 ```sh
