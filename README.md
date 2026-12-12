@@ -48,6 +48,28 @@ with np.load("outputs/table1-n10-paths250000-seed2000.npz", allow_pickle=False) 
     print(np.sqrt(np.mean(call_errors**2)), settings_and_results["call"]["rmse"])
 ```
 
+## Analytical benchmarks and figures
+
+```sh
+uv run --locked python -m temporal_granularity.analytical
+```
+
+This runs `--all` by default to write the Table 1 analytical benchmark
+(`outputs/table1-analytical-benchmark.json`), the Figure 1b limiting-density
+curve (`outputs/figure1b-limiting-density-paths100000-seed2000.npz`), Figure 3
+(`outputs/figure3-gbm-granularity.png`), and Figure 4
+(`outputs/figure4-ou-granularity.png`). Pass `--table1`, `--figure1b-curve`,
+`--figure3`, or `--figure4` to generate a single target, or configure paths
+with `--output-dir`, `--path-count`, `--time-steps`, and `--seed`.
+
+Independent evaluation of Eq. (3.2) via `temporal_granularity.granularity`
+gives `g = 0.105625` and `g / sqrt(10) = 0.033402` at the baseline Table 1
+parameters (`0.0334` printed), compared with the seeded Monte Carlo RMSE of
+`0.032190`. See [analytical benchmarks](docs/analytical-benchmarks.md) for the
+full Table 1 grid, Figure 1b Python/NPZ handoff (`limiting_density_curve` and
+`outputs/figure1b-limiting-density-paths100000-seed2000.npz`), and Figures 3–4
+parameter grids.
+
 ## Hedge supplied paths
 
 Lev's batches can go directly into the same engine. Pass an array of shape
