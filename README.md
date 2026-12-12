@@ -7,8 +7,8 @@ a finite number of times?
 
 The computational targets are Tables 1–3 and Figures 1–4 in Section 4.
 The [replication protocol](docs/protocol.md) maps each exhibit to its experiment
-and identifies the first numerical benchmark. The discrete hedging engine and
-the seeded at-the-money Table 1 benchmark are available.
+and identifies the first numerical benchmark. Start with the seeded at-the-money
+benchmark below, then run the [full baseline](docs/baseline.md).
 
 ## Set up the project
 
@@ -47,6 +47,17 @@ with np.load("outputs/table1-n10-paths250000-seed2000.npz", allow_pickle=False) 
     put_errors = run["put_errors"]  # Same path order as call_errors.
     print(np.sqrt(np.mean(call_errors**2)), settings_and_results["call"]["rmse"])
 ```
+
+## Reproduce Tables 1–3 and Figures 1–2
+
+```sh
+uv run --locked python -m temporal_granularity.baseline
+```
+
+The [baseline report](docs/baseline.md) describes the 250,000-path runs,
+Monte Carlo uncertainty, printed discrepancies and Figure 2b assumptions.
+The command writes three comparison CSVs, both figures and their plotting
+data under `outputs/baseline-paths250000-seed2000-limit100000x400/`.
 
 ## Analytical benchmarks and figures
 

@@ -1,6 +1,5 @@
-"""Seeded GBM reference run for the at-the-money case in Table 1."""
+"""Seeded GBM hedges for Tables 1–3, defaulting to the Table 1 ATM benchmark."""
 
-from collections.abc import Iterator
 from math import sqrt
 from typing import TypedDict
 
@@ -24,24 +23,15 @@ class RmseSummary(TypedDict):
     mc_standard_error: float | None
 
 
-def _reference_batches(
-    path_count: int, intervals: int, seed: int, batch_size: int
-) -> Iterator[NDArray[np.float64]]:
-    rng = np.random.Generator(np.random.PCG64(seed))
-    for start in range(0, path_count, batch_size):
-        yield simulation.gbm_paths(
-            path_count=min(batch_size, path_count - start),
-            intervals=intervals,
-            rng=rng,
-        )
-
-
 def reference_errors(
     *,
     path_count: int = DEFAULT_PATH_COUNT,
     intervals: int = DEFAULT_INTERVALS,
     seed: int = DEFAULT_SEED,
     batch_size: int = 8192,
+    spot: float = SPOT,
+    drift: float = DRIFT,
+    volatility: float = VOLATILITY,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Run both hedges on identical paths, retaining terminal errors in RNG order."""
     if path_count < 2:
@@ -53,16 +43,23 @@ def reference_errors(
 
     call = np.empty(path_count)
     put = np.empty(path_count)
-    start = 0
-    for paths in _reference_batches(path_count, intervals, seed, batch_size):
-        stop = start + len(paths)
+    rng = np.random.Generator(np.random.PCG64(seed))
+    for start in range(0, path_count, batch_size):
+        stop = min(start + batch_size, path_count)
+        paths = simulation.gbm_paths(
+            path_count=stop - start,
+            intervals=intervals,
+            rng=rng,
+            spot=spot,
+            drift=drift,
+            volatility=volatility,
+        )
         call[start:stop] = terminal_errors(
-            paths, strike=STRIKE, volatility=VOLATILITY, kind="call"
+            paths, strike=STRIKE, volatility=volatility, kind="call"
         )
         put[start:stop] = terminal_errors(
-            paths, strike=STRIKE, volatility=VOLATILITY, kind="put"
+            paths, strike=STRIKE, volatility=volatility, kind="put"
         )
-        start = stop
     return call, put
 
 
